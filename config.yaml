@@ -1,0 +1,153 @@
+# Which side of YOUR body the robot copies (left/right from inside your body).
+# The arm and the leg both follow this side. Flip it to copy the other side;
+# the pose screen's prompts follow along. Can also be given with --side.
+# This robot has only a left arm and leg, so it copies your left arm and leg
+# and ignores your right ones.
+side: left
+
+# true: the kids' screen. Big GO button, simple words, no motor numbers, and the
+# motor keys are locked. Press G for the grown-up screen (and G again to go back).
+kid_friendly: true
+
+# Pico W running motorcircuit.ino. On a Mac: ls /dev/tty.usbmodem*
+# Windows: COM3 etc. Can also be given with --port.
+serial_port: null
+baud: 115200
+
+# How fast a motor glides to its new angle (degrees per second).
+speed_dps: 45
+
+# true: move one motor at a time, finishing each before starting the next,
+# in the order the joints are listed below (arm motors first, then the leg's
+# in the same order). Keeps the current draw to one servo's worth.
+# false: all motors glide together and arrive at the same time.
+one_motor_at_a_time: true
+
+
+# true: before each new pose, ease back to the neutral (rest) pose first, so
+# every pose starts from the same place. Slower. false: go straight from one pose to the next.
+neutral_between_poses: false
+
+# The neck. rods = the 3-rod tilting head platform (arm_mimic/neck_platform.py).
+# gears = a geared spherical neck (arm_mimic/neck_ik.py).
+neck_type: rods
+# The three neck servos always move together, at this speed in degrees per
+# second for the one with furthest to go. Lower = gentler.
+neck_speed_dps: 30
+# The head plate tilts neck_gain x your nod/tilt, but never past neck_max_tilt
+# degrees in total. Keep neck_max_tilt at 18 or less: past that the rods run out
+# of reach. This neck can't turn left and right.
+neck_gain: 2.0
+neck_max_tilt: 18
+
+# Release: ease every motor to its neutral angle, then switch the PWM off so
+# the motors go limp.
+# H does it by hand; the kiosk also does it on quit and when nobody has been
+# in view for release_after_s seconds (0 = never).
+release_after_s: 20
+# If the Pico hears nothing from the kiosk for this long (crash, unplugged
+# USB) it lets go of every motor by itself. Needs the current motorcircuit.ino.
+watchdog_ms: 1500
+
+# The PCA9685 board. Everything is on this one board: motor number = channel
+# number, 0-15. It stays at the factory address 0x40. motorcircuit.ino uses
+# these pins.
+boards:
+  - {bus: Wire, sda: GP4, scl: GP5, address: 0x40}
+
+# Channels kept free for anything that runs its own code (never moved by this
+# program). Example:  reserved: {lights: [15]}
+reserved: {}
+
+# One entry per motor, listed in the order they move.
+#   channel  motor number = channel on the board (0-15)
+#   angle    which measured human angle drives it (list below)
+#   human    [a, b] human angle range in degrees
+#   servo    [x, y] servo angles that a and b map to. Also hard limits the
+#            servo is never driven past. Swap the two to reverse direction.
+#   neutral  servo angle for "standing relaxed" (used by --home / the H key)
+#   travel, pulse  optional: the servo's full travel in degrees and the pulse
+#            widths (us) at 0 and at full travel, e.g. travel: 270,
+#            pulse: [500, 2500] for a 270-degree servo. Without them the
+#            firmware's own 0-180 -> 500-2500 us mapping is used.
+#   follow   false: stays at neutral in every pose. On for the twists, wrist and
+#            ankle, whose camera readings are too noisy. Delete it to copy them again.
+#   label    optional, the name shown on screen (otherwise the joint's own name)
+#   model    optional, just a note of which servo it is
+#
+# Arm angles (0 for all of them = arm hanging relaxed at your side, thumb forward):
+#   shoulder_flexion    swing forward: 90 = pointing forward, 180 = overhead, - = behind (-90..270)
+#   shoulder_abduction  raise out to the side: 90 = straight out sideways
+#   upper_arm_rotation  upper-arm twist: + = hand swings in toward your belly
+#   elbow               0 = straight, 90 = right angle
+#   forearm_rotation    + = palm turns down (with elbow bent, thumb-up is 0)
+#   wrist               + = hand bends toward the palm
+#
+# Leg angles, same motor order as the arm (0 for all = standing straight, toes forward):
+#   hip_flexion         swing the leg forward: 90 = thigh straight out in front, - = behind
+#   hip_abduction       lift the leg out to the side: 90 = straight out sideways
+#   thigh_rotation      thigh twist: + = toes turn in (with the knee bent, the foot swings out)
+#   knee                0 = straight, 90 = right angle
+#   foot_rotation       foot twist about the shin: + = toes turn in
+#   ankle               0 = foot at a right angle to the shin, + = toes point down
+#
+# Torso and head angles (no motor uses the torso ones now) (the person's own left/right, 0 = standing straight, looking ahead):
+#   torso_pitch         lean forward: + = forward, - = back
+#   torso_roll          lean sideways: + = toward the person's left
+#   torso_twist         shoulders turned vs hips: + = toward the left
+#   head_pitch          nod: + = chin down
+#   head_roll           tilt: + = left ear toward the left shoulder
+#   head_yaw            turn: + = looking left (no motor uses it yet)
+#
+# The platform servos use  mix: {angle: ratio}  instead of human/angle:
+#   servo = neutral + sum(ratio * angle), clamped to servo: [lo, hi].
+#   That's how each servo shares the platform's tilt (it isn't a gear).
+#   Every arm and leg joint is direct drive: joint angle = servo angle.
+#
+# Test each motor in the pose screen's motor test (G for the grown-up screen,
+# then M), and check directions with Motor Check.command (motor_check.py).
+joints:
+  # ---- arm: channels 0-5
+  # Shoulder rotate: direct drive on the 270-degree DS3218, 1 servo degree
+  # per arm degree. Servo 135 = arm hanging straight down, so the arm covers
+  # 90 behind you (servo 45) to 135 forward and up (servo 270, its end). Set neutral to
+  # the servo angle where your arm actually hangs down (motor test), and
+  # shift both ends of servo: by the same amount. Swap servo: [270, 0] if it
+  # swings the wrong way.
+  # Servo models (travel, pulse range) as for the leg below; see the table there.
+  shoulder_rotate:   {channel: 0, model: DS3218,    travel: 270, pulse: [500, 2500], angle: shoulder_flexion,   human: [-90, 135], servo: [45, 270], neutral: 135}
+  shoulder_lift:     {channel: 1, model: MG996R,    travel: 180, pulse: [500, 2500], angle: shoulder_abduction, human: [0, 180],   servo: [0, 180],  neutral: 0}
+  arm_rotate:        {channel: 2, model: MG90S,     travel: 180, pulse: [500, 2400], angle: upper_arm_rotation, human: [-90, 90],  servo: [180, 0],  neutral: 90}
+  elbow_bend:        {channel: 3, model: HD-0411MG, travel: 180, pulse: [500, 2500], angle: elbow,              human: [40, 130],  servo: [90, 180], neutral: 90}   # starts at 40: the camera over-reads elbow bend by about 40 deg
+  lower_arm_rotate:  {channel: 4, model: MG90S,     travel: 180, pulse: [500, 2400], angle: forearm_rotation,   human: [-90, 90],  servo: [180, 0],  neutral: 90}
+  wrist_bend:        {channel: 5, model: MG90S,     travel: 180, pulse: [500, 2400], angle: wrist,              human: [-80, 80],  servo: [170, 10], neutral: 90}
+
+  # ---- leg: channels 9-14, in the order it's wired (listed here in the order it moves)
+  # Each leg servo has its model, its full travel and its pulse range, so
+  # the angles below are the servo's real degrees (0-270 for the DS3218).
+  # Pulse ranges are the usual ones for these models; if a servo buzzes or
+  # hits a hard stop at the ends of its range, narrow `servo:` first.
+  #   model   travel  pulse (us)
+  #   MG996R   180    500-2500
+  #   DS3218   270    500-2500   (the 270-degree version)
+  #   HD-0411MG 180   500-2500
+  #   M3280S   180    500-2500   (check its datasheet; adjust pulse if it's a 270)
+  #   MG90S    180    500-2400
+  # Hip rotate (swing forward/back): direct drive on the 270-degree DS3218,
+  # like the shoulder. Servo 135 = leg straight down; it covers 45 behind
+  # (servo 90) to 135 forward (servo 270). Leg raise hangs straight at servo 45.
+  hip_rotate:        {channel: 12, label: pelvic turn,  model: DS3218,    travel: 270, pulse: [500, 2500], angle: hip_flexion,    human: [-45, 135], servo: [90, 270], neutral: 135}
+  hip_lift:          {channel: 14, label: leg raise,    model: MG996R,    travel: 180, pulse: [500, 2500], angle: hip_abduction,  human: [-45, 90], servo: [0, 135],  neutral: 45}
+  leg_rotate:        {channel: 10, label: thigh rotate, model: HD-0411MG, travel: 180, pulse: [500, 2500], angle: thigh_rotation, human: [-90, 90], servo: [180, 0],  neutral: 90}
+  knee_bend:         {channel: 11, label: knee,         model: M3280S,    travel: 180, pulse: [500, 2500], angle: knee,           human: [0, 150],  servo: [150, 0],  neutral: 150}
+  lower_leg_rotate:  {channel: 9,  label: foot rotate,  model: MG90S,     travel: 180, pulse: [500, 2400], angle: foot_rotation,  human: [-90, 90], servo: [180, 0],  neutral: 90}
+  ankle_bend:        {channel: 13, label: ankle,        model: MG90S,     travel: 180, pulse: [500, 2400], angle: ankle,          human: [-80, 80], servo: [10, 170], neutral: 90}
+
+  # ---- head: three MG90S on the 3-rod platform, 120 degrees apart. The servo
+  # angles come from arm_mimic/neck_platform.py. Fit every horn with its servo
+  # at 90, sticking straight out, plate level.
+  # neck: which corner that motor moves (the robot's own left/right).
+  # sign: -1 = a bigger servo angle lowers the corner.
+  head_servo_1:      {channel: 6, model: MG90S, travel: 180, pulse: [500, 2500], neck: front, sign: -1, servo: [32, 148], neutral: 90}
+  head_servo_2:      {channel: 7, model: MG90S, travel: 180, pulse: [500, 2500], neck: right, sign: -1, servo: [32, 148], neutral: 90}
+  head_servo_3:      {channel: 8, model: MG90S, travel: 180, pulse: [500, 2500], neck: left, sign: -1, servo: [0, 90], neutral: 32}

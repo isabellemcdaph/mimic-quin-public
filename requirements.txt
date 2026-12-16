@@ -1,0 +1,6 @@
+numpy
+opencv-python
+mediapipe>=0.10.14
+pyyaml
+# talks to the Pico W over USB serial
+pyserial

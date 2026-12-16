@@ -1,0 +1,34 @@
+# Dance moves: the Moves screen (press P on the pose screen) plays these.
+#
+# Each move has a key to press, a speed in degrees a second, and steps. Each
+# step is a POSE line, the same as the ones printed in the Terminal after
+# every photo, so you can strike a pose, copy its line and paste it in here.
+# A step only needs the motors that change: the rest stay where they are.
+# Add "wait 0.5" to the end of a step to hold it for half a second.
+# Every move starts and ends at neutral. Edit and save: the Moves screen
+# reads this file again each time you open it.
+#
+# Motor numbers (bigger number =):
+#   0 shoulder rotate (forward)   1 shoulder lift (up)   2 arm rotate (out)
+#   3 elbow (bend)   4 lower arm rotate (out)   5 wrist (out)
+#   6 7 8 head corners (down)   9 foot rotate (out)   10 thigh rotate (out)
+#   11 knee (STRAIGHT at 150, smaller = bent)   12 pelvic turn (leg forward)
+#   13 ankle (down)   14 leg raise (up)
+#
+# Neutral: 0=135 1=0 2=90 3=90 4=90 5=90 6=90 7=90 8=32
+#          9=90 10=90 11=150 12=135 13=90 14=45
+
+macarena:
+  key: m
+  name: Macarena
+  speed: 90
+  steps:
+    - POSE 0=245 1=0 2=90 3=90 4=0 5=90 wait 0.4      # arm out in front, palm down
+    - POSE 4=180 wait 0.4                             # palm up
+    - POSE 0=230 2=10 3=180 wait 0.4                  # hand to the other shoulder
+    - POSE 0=270 2=90 4=135 5=45 wait 0.4             # hand behind the head
+    - POSE 0=135 1=40 2=0 3=180 4=180 5=135 wait 0.4  # final pose
+    - POSE 12=150 14=55                               # wiggle
+    - POSE 12=120 14=45
+    - POSE 12=150 14=55
+    - POSE 12=135 14=45 wait 0.3                      # hey, Macarena!
