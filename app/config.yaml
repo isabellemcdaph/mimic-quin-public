@@ -28,9 +28,7 @@ one_motor_at_a_time: true
 # every pose starts from the same place. Slower. false: go straight from one pose to the next.
 neutral_between_poses: false
 
-# The neck. rods = the 3-rod tilting head platform (arm_mimic/neck_platform.py).
-# gears = a geared spherical neck (arm_mimic/neck_ik.py).
-neck_type: rods
+# The neck: a 3-rod tilting head platform (math in arm_mimic/neck_platform.py).
 # The three neck servos always move together, at this speed in degrees per
 # second for the one with furthest to go. Lower = gentler.
 neck_speed_dps: 30
@@ -105,7 +103,7 @@ reserved: {}
 #   Every arm and leg joint is direct drive: joint angle = servo angle.
 #
 # Test each motor in the pose screen's motor test (G for the grown-up screen,
-# then M), and check directions with Motor Check.command (motor_check.py).
+# then M).
 joints:
   # ---- arm: channels 0-5
   # Shoulder rotate: direct drive on the 270-degree DS3218, 1 servo degree

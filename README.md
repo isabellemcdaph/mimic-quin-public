@@ -61,7 +61,7 @@ The servo power supply goes to the PCA9685's green screw terminal (V+ and GND).
 The supply's GND must also be joined to the Pico's GND. The Pico's USB cable
 goes to the computer.
 
-The included `config.yaml` expects the motors on these channels:
+The included `app/config.yaml` expects the motors on these channels:
 
 | Channel | Motor | Channel | Motor |
 | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ The included `config.yaml` expects the motors on these channels:
 | 7 | head, right corner | 15 | free |
 
 You don't need all of them. A motor that isn't plugged in just doesn't move,
-and you can delete its line from `config.yaml`.
+and you can delete its line from `app/config.yaml`.
 
 **Software**
 
@@ -92,8 +92,8 @@ and you can delete its line from `config.yaml`.
 3. Open `firmware/motorcircuit/motorcircuit.ino`, pick **Raspberry Pi Pico W** as
    the board, and upload it.
 4. Optional check: open the Serial Monitor at 115200 baud and type `boards`.
-   It should say `Board 1 (GP4/GP5, motors 0-15): OK`. If it doesn't, upload
-   `firmware/i2c_scan/i2c_scan.ino`, which lists every I2C address it finds.
+   It should say `Board 1 (GP4/GP5, motors 0-15): OK`. If it doesn't, check
+   the SDA, SCL, VCC and GND wires.
 
 **Close the Serial Monitor before you start the program.** Only one program
 can use the Pico's USB port at a time.
@@ -109,6 +109,7 @@ choose *Open*.
 **On Windows or Linux** (or on a Mac from Terminal):
 
 ```bash
+cd app
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt      # Windows: .venv\Scripts\pip
 .venv/bin/python kiosk.py                      # Windows: .venv\Scripts\python kiosk.py
@@ -124,7 +125,7 @@ The first run downloads the MediaPipe body and face models (about 40 MB) into
 ## Using the interface
 
 The screen shows the live camera picture, mirrored like a mirror. The
-robot copies **one side** of your body, set by `side:` in `config.yaml`
+robot copies **one side** of your body, set by `side:` in `app/config.yaml`
 (`left` in the included config). That side's arm and leg are highlighted on
 screen.
 
@@ -134,7 +135,7 @@ and everything else stays put.
 
 ### The kid screen
 
-With `kid_friendly: true` in `config.yaml` (the default), the screen is made
+With `kid_friendly: true` in `app/config.yaml` (the default), the screen is made
 for children:
 
 1. **"Hi! Come and play!"** appears until someone steps into view.
@@ -189,7 +190,7 @@ and letter. It comes with one move: **M** for the Macarena.
 
 **H** stops a move and relaxes the robot. **Esc** or **BACK** goes back.
 
-Moves live in `moves.yaml`, and you can add your own:
+Moves live in `app/moves.yaml`, and you can add your own:
 
 ```yaml
 cheer:
@@ -246,7 +247,7 @@ After every photo, the terminal prints the pose as one line:
 POSE 0=135 1=60 2=90 3=90 4=90 5=90 6=122 7=69 8=24 9=90 10=90 11=150 12=135 13=96 14=45
 ```
 
-To put the robot back in that pose, start the program with it:
+To put the robot back in that pose, start the program with it, from the `app` folder:
 
 ```bash
 .venv/bin/python kiosk.py --pose "POSE 0=135 1=60 3=120 11=100"
@@ -256,7 +257,7 @@ The same line works as a step in `moves.yaml`.
 
 ## Fitting it to your robot
 
-Everything about the motors is in `config.yaml`, and each setting is explained
+Everything about the motors is in `app/config.yaml`, and each setting is explained
 in comments there. The main ones:
 
 | Setting | What it does |
@@ -288,10 +289,10 @@ elbow_bend: {channel: 3, travel: 180, pulse: [500, 2500], angle: elbow, human: [
 1. Use the [motor test](#motor-test) to find each motor's **neutral**, with the limb
    hanging straight and relaxed, and its safe **limits**. Write them into
    `config.yaml`.
-2. **Check directions.** Double-click **Motor Check.command**, or run
-   `python motor_check.py`. It moves each motor 20 degrees, tells you which way it
-   should have gone, and asks whether it did. Every motor you answer `n` for
-   is flipped in `config.yaml` for you. Its neutral stays where it is.
+2. **Check directions.** In the motor test, nudge each motor up a few degrees
+   and check it moves the way the body angle grows (arm forward, elbow
+   bending, and so on). If one goes the wrong way, swap the two numbers in its
+   `servo:` and adjust `human:` so neutral still lands in the same place.
 3. If a joint copies you but always by too much or too little, adjust its
    `human:` range. For example, `human: [40, 130]` on the elbow ignores the
    first 40 degrees of bend.
@@ -299,6 +300,7 @@ elbow_bend: {channel: 3, travel: 180, pulse: [500, 2500], angle: elbow, human: [
 ## Command-line options
 
 ```bash
+cd app
 .venv/bin/python kiosk.py [options]
 ```
 
@@ -327,8 +329,8 @@ that its wires are tight in the screw terminal (red to V+), and that it reads
 **"Pico not found" or the motors are off.** Close Arduino's Serial Monitor, check
 the USB cable (some cables are charge-only), then press C or restart.
 
-**A motor goes the wrong way.** Run Motor Check, or swap the two numbers in that
-motor's `servo:` and adjust `human:` to match.
+**A motor goes the wrong way.** Swap the two numbers in that motor's `servo:`
+and adjust `human:` to match.
 
 **It says it can't see you.** Step back until the camera can see the whole arm
 or leg it should copy, shoulder or hip included. Bright, even light helps.
@@ -342,33 +344,16 @@ at the camera and press 0 on the grown-up screen.
 
 | File | What's in it |
 | --- | --- |
-| `kiosk.py` | The camera screen: states, drawing, keys and buttons, dance moves |
-| `arm_mimic/pose_mediapipe.py` | Runs MediaPipe Pose and the face landmarker |
-| `arm_mimic/kinematics.py` | Turns 3D body points into joint angles |
-| `arm_mimic/servos.py` | Reads `config.yaml`, maps angles to servos, talks to the Pico |
-| `arm_mimic/robot.py` | Smooth moves, relaxing, pose lines, remembering the last position |
-| `arm_mimic/neck_platform.py` | The math for the 3-servo tilting head |
-| `arm_mimic/neck_ik.py`, `spm_ik_fernandez.py` | Math for an alternative geared neck (`neck_type: gears`) |
-| `motor_check.py` | The direction checker |
-| `moves.yaml` | Dance moves |
+| `app/kiosk.py` | The camera screen: states, drawing, keys and buttons, dance moves |
+| `app/arm_mimic/pose_mediapipe.py` | Runs MediaPipe Pose and the face landmarker |
+| `app/arm_mimic/kinematics.py` | Turns 3D body points into joint angles |
+| `app/arm_mimic/servos.py` | Reads `config.yaml`, maps angles to servos, talks to the Pico |
+| `app/arm_mimic/robot.py` | Smooth moves, relaxing, pose lines, remembering the last position |
+| `app/arm_mimic/neck_platform.py` | The math for the 3-servo tilting head |
+| `app/config.yaml` | Motor channels, limits, neutrals and settings |
+| `app/moves.yaml` | Dance moves |
 | `firmware/motorcircuit` | The Pico firmware |
-| `firmware/i2c_scan` | An I2C scanner for checking the wiring |
-| `tests/` | `pytest` tests; no camera or robot needed |
-
-To run the tests:
-
-```bash
-.venv/bin/pip install pytest
-.venv/bin/python -m pytest tests
-```
 
 ## Credits
 
 - Body and face tracking: [MediaPipe](https://developers.google.com/mediapipe) by Google (Apache 2.0).
-- `arm_mimic/spm_ik_fernandez.py` is a Python port of
-  [3-RRR_SPM](https://github.com/mateofernandezmier19/3-RRR_SPM) by Mateo
-  Fernandez Mier (MIT License).
-
-## License
-
-MIT. See [LICENSE](LICENSE).

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Double-click this in Finder to start the pose screen.
 # First run sets everything up (a few minutes); after that it starts right away.
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/app" || exit 1
 echo "Mannequin pose screen"
 echo
 

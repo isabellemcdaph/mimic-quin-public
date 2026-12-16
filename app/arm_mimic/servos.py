@@ -10,12 +10,11 @@ from dataclasses import dataclass
 import yaml
 
 
-NECK_TYPE = "gears"  # set from config.yaml by load_config: rods = the 3-rod platform, gears = the geared neck
 
 
 def neck_math():
-    from . import neck_ik, neck_platform
-    return neck_platform if NECK_TYPE == "rods" else neck_ik
+    from . import neck_platform
+    return neck_platform
 
 
 @dataclass
@@ -32,7 +31,7 @@ class JointMap:
     model: str = ""  # servo model, for reference
     label: str = ""  # name shown on screen, if not the joint name
     follow: bool = True  # False: stays at neutral in every pose (camera reading too noisy)
-    neck: str = ""  # neck style: which neck motor this is (front / left / right), driven by neck_platform.py (or neck_ik.py for the geared neck)
+    neck: str = ""  # neck style: which neck motor this is (front / left / right), driven by neck_platform.py
     sign: float = 1.0  # neck style: -1 if this motor turns the wrong way
 
     def to_servo(self, human):
@@ -114,14 +113,8 @@ def load_config(path):
     for part, chans in (cfg.get("reserved") or {}).items():
         for c in chans or []:
             reserved[int(c)] = part
-    global NECK_TYPE
-    NECK_TYPE = cfg.get("neck_type", "gears")
     if "neck_gain" in cfg or "neck_max_tilt" in cfg:
         neck_math().configure(cfg.get("neck_gain"), cfg.get("neck_yaw_gain"), cfg.get("neck_max_tilt"), cfg.get("neck_max_yaw"))
-    if NECK_TYPE == "gears" and cfg.get("neck_mode") == "presets":
-        import os
-        from . import neck_ik
-        neck_ik.load_presets(os.path.join(os.path.dirname(os.path.abspath(path)), cfg.get("neck_presets", "neck_presets.yaml")))
     joints, used = [], {}
     for name, j in (cfg.get("joints") or {}).items():
         if j.get("channel") is None or j.get("enabled", True) is False:

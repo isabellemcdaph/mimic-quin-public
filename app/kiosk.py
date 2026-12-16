@@ -711,7 +711,7 @@ class Kiosk:
             finish("1. Servo power: 5-6 V into the PCA9685's green V+/GND screw terminal.",
                    "   The board's LED only means logic power. Measure V+ with a multimeter.",
                    "2. Common ground: Pico GND, PCA9685 GND and regulator GND joined.",
-                   "3. I2C: SDA -> GP4, SCL -> GP5, VCC -> 3V3. Test: firmware/i2c_scan.",
+                   "3. I2C: SDA -> GP4, SCL -> GP5, VCC -> 3V3, GND -> GND.",
                    "4. Servo plugs: brown/black wire on the GND row. Motor number = channel number.")
         elif still:
             add(None, f"Moved: {moved}.  Didn't move: {still}.")
